@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d1a2f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ABC Behavior Tracker">
+<title>ABC Behavior Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="claude:search" content="A mobile-friendly ABC (antecedent, behavior, consequence) behavior data tracker for classrooms. Tap a student, log what happened before, during and after a behavior, then review history and trend charts. Data stays in the browser on the device. Similar to a classroom behavior log or FBA data sheet.">
+<style>
+:root{--navy:#6d1a2f;--bg:#faf2f2;--card:#fff;--ink:#2a1a1e;--sec:#6b5459;--line:#e8d5d8;--grid:#ecdcdf;--axis:#cdb5ba;--blue:#a8284a;--good:#4f5d12;--warn:#a65f00;--bad:#b3292a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:90px}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+label small{font-weight:400;color:var(--sec)}
+h2{font-size:19px;margin:18px 0 12px}
+h3{margin:0;font-size:17px}
+header{background:var(--navy);color:#fff;padding:env(safe-area-inset-top) 0 0;position:sticky;top:0;z-index:20}
+.hd{display:flex;gap:12px;align-items:center;padding:12px 16px 10px}
+.logo{width:42px;height:42px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px;background:rgba(255,255,255,.1)}
+.hd h1{font-size:19px;margin:0;line-height:1.15}
+.hd small{opacity:.85;font-size:13px}
+.tabs{display:flex;padding:0 12px;gap:2px;overflow-x:auto}
+.tabs button{flex:1;min-width:64px;border:0;background:transparent;color:#f3d9df;padding:11px 6px;font-weight:600;font-size:14px;border-radius:10px 10px 0 0}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+main{padding:0 16px 24px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 12px;box-shadow:0 1px 2px rgba(60,15,30,.08);border:1px solid #ecdcdf}
+.empty{background:#fff;border:2px dashed #dcc6cb;border-radius:16px;padding:22px;text-align:center;color:var(--sec)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.stu{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px 10px;text-align:center;min-height:84px;box-shadow:0 1px 2px rgba(60,15,30,.07)}
+.stu:active{background:#f6e0e4}
+.stu b{display:block;font-size:17px;word-break:break-word}
+.stu small{color:var(--sec)}
+.stu b.em{font-size:42px;line-height:1.15}
+.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.emo{font-size:28px;background:#fff;border:1.5px solid var(--line);border-radius:12px;min-height:52px;padding:0}
+.emo:active{background:var(--line)}
+.btn{border:0;background:var(--navy);color:#fff;font-weight:700;border-radius:10px;padding:11px 18px;min-height:44px}
+.btn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.btn.danger{background:#fff;color:var(--bad);border:1.5px solid #e3b4b4}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:0 1 auto}.row>input{flex:1 1 auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;min-height:42px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.chip.x{padding:6px 8px 6px 12px;min-height:36px;display:inline-flex;gap:8px;align-items:center}
+.chip.x button{border:0;background:#f3e6e8;border-radius:50%;width:24px;height:24px;line-height:22px;padding:0}
+.tag{display:inline-block;background:#f6e0e4;color:var(--navy);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;margin-bottom:6px}
+.sm:not(.btn){font-size:13px;color:var(--sec);margin:4px 0}
+.gt{margin:2px 0 4px;font-weight:600}
+.day{font-weight:700;color:var(--sec);font-size:13px;margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.4px}
+.item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.item .t{font-size:13px;color:var(--sec);white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+.pill.good{background:#eef0d2;color:var(--good)}.pill.warn{background:#fbe3bd;color:var(--warn)}.pill.none{background:#f3e6e8;color:var(--sec)}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.tile{background:#fff;border:1px solid #ecdcdf;border-radius:14px;padding:12px 14px}
+.tile b{display:block;font-size:26px;line-height:1.1}.tile span{font-size:13px;color:var(--sec)}
+.hb{display:grid;grid-template-columns:minmax(80px,38%) 1fr 34px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+.hb .tr{background:#f3e6e8;border-radius:6px;height:12px;overflow:hidden}
+.hb .fl{background:var(--blue);height:100%;border-radius:0 6px 6px 0;min-width:3px}
+.hb .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+svg text{font:11px system-ui,sans-serif;fill:#6b5459}
+details{margin-top:6px;font-size:13px}summary{cursor:pointer;color:var(--sec)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}td,th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+#tip{position:fixed;z-index:60;display:none;background:#2a1a1e;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:240px}
+#toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,40px);background:#2a1a1e;color:#fff;padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;z-index:80;pointer-events:none;display:flex;gap:12px;align-items:center;font-size:15px}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:transparent;border:0;color:#9cc7ff;font-weight:700;font-size:15px}
+#sheetWrap{position:fixed;inset:0;background:rgba(40,8,18,.5);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#sheetWrap.open{display:flex}
+#dlgWrap{position:fixed;inset:0;background:rgba(40,8,18,.55);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+#dlgWrap.open{display:flex}
+.dlg{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%}
+.dlg p{margin:0 0 16px;font-size:16px}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column}
+.sh-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);background:#fff;border-radius:20px 20px 0 0}
+.sh-head .x{border:0;background:#f3e6e8;width:36px;height:36px;border-radius:50%;font-size:20px}
+.sh-body{overflow:auto;padding:4px 16px 16px;flex:1}
+.sh-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;gap:10px}
+.sh-foot .btn{flex:1}
+.big3{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}
+.bigb{border:0;border-radius:14px;min-height:72px;font-size:20px;font-weight:800;color:#fff}
+.bigb small{display:block;font-weight:500;font-size:13px;opacity:.9}
+.bigb.i{background:#1b64be}.bigb.p{background:#8a5300}.bigb.x{background:#6b5459}
+.seq{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.seq span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.seq .i{background:#1b64be}.seq .p{background:#8a5300}.seq .x{background:#6b5459}
+.readout{text-align:center;font-size:44px;font-weight:800;margin:10px 0;font-variant-numeric:tabular-nums}
+.banner{background:#fff8e1;border:1px solid #f0dca0;border-radius:12px;padding:10px 14px;font-size:14px;margin:12px 0}
+.printonly{display:none}
+@media print{header,#sheetWrap,#toast,.noprint,#tip{display:none!important}body{background:#fff;padding:0}.card,.tile{box-shadow:none;break-inside:avoid}.printonly{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd"><div class="logo">ABC</div><div><h1>ABC Behavior Tracker</h1><small id="date"></small></div></div>
+  <nav class="tabs" role="tablist">
+    <button data-act="tab" data-t="log" role="tab">ABC Log</button>
+    <button data-act="tab" data-t="history" role="tab">History</button>
+    <button data-act="tab" data-t="trends" role="tab">Trends</button>
+    <button data-act="tab" data-t="setup" role="tab">Setup</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+<div id="dlgWrap"><div class="dlg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn alt" data-act="dlgNo">Cancel</button><button class="btn danger" id="dlgOk" data-act="dlgOk">Delete</button></div></div></div>
+<div id="tip"></div>
+<div id="toast"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script id="appjs">
+const SRC=(()=>{try{const c=document.documentElement.cloneNode(true);c.querySelectorAll('script:not(#appjs)').forEach(n=>n.remove());c.querySelectorAll('#main,#sheet').forEach(n=>n.innerHTML='');const t=c.querySelector('#toast');if(t){t.innerHTML='';t.className=''}return '<!DOCTYPE html>\n'+c.outerHTML}catch(e){return ''}})();
+const KEY='abc_iep_tracker_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const toLocalInput=t=>{const d=new Date(t);return dkey(t)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const fromLocalInput=s=>{const t=new Date(s).getTime();return isNaN(t)?Date.now():t};
+const fmtDay=t=>new Date(t).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const fmtShort=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const fmtTime=t=>new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const startOfDay=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+
+const EMOJIS=['🦊','🐻','🐼','🐨','🐯','🦁','🐸','🐢','🐙','🦋','🐞','🐝','🐳','🐬','🦄','🐰','🐶','🐱','🐭','🐹','🐧','🦆','🦉','🐷','🐮','🐵','🦒','🐘','🦓','🐊','🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🥕','🌽','🍄','🌻','🌈','⭐','🌙','☀️','❄️','🔥','🚗','🚂','✈️','🚀','⚽','🎈','🎨','🎵','🍪','🧸'];
+const isEmoji=t=>/\p{Extended_Pictographic}/u.test(t||'')&&String(t).length<=12;
+const INTENS=['Mild','Moderate','Severe'];
+
+const LISTS=()=>({
+ behaviors:[
+  {id:'b1',name:'Hitting / kicking / pushing',def:'Hand, foot, or object makes forceful contact with another person'},
+  {id:'b2',name:'Biting',def:'Teeth make contact with another person or with self'},
+  {id:'b9',name:'Scratching / pinching / hair pulling',def:'Fingernails or fingers grab, pinch, scratch, or pull another person’s skin or hair'},
+  {id:'b3',name:'Throwing / sweeping items',def:'Throws objects or sweeps materials off a surface, away from the body'},
+  {id:'b4',name:'Elopement',def:'Leaves the assigned area, group, or classroom without permission or an adult'},
+  {id:'b5',name:'Tantrum / meltdown',def:'Crying, screaming, or flailing that lasts longer than 30 seconds'},
+  {id:'b6',name:'Screaming / yelling',def:'Loud vocalization above indoor voice that is not part of play'},
+  {id:'b10',name:'Flopping / dropping to floor',def:'Drops body to the floor or goes limp when asked to move or transition'},
+  {id:'b8',name:'Noncompliance / refusal',def:'Does not begin an adult direction within 10 seconds, or says or signals no'},
+  {id:'b7',name:'Property destruction',def:'Rips, breaks, or damages materials, furniture, or others’ work'},
+  {id:'b11',name:'Grabbing peers’ items',def:'Takes an item from a peer’s hands or space without asking'},
+  {id:'b12',name:'Spitting',def:'Expels saliva toward a person or object'},
+  {id:'b13',name:'Self-injury',def:'Hits, bites, or bangs own head or body in a way that could cause harm'},
+  {id:'b14',name:'Mouthing / eating non-food items',def:'Puts non-food objects in the mouth beyond brief exploration'},
+  {id:'b15',name:'Disrobing',def:'Removes clothing, shoes, or diaper at an inappropriate time'}],
+ ante:['Transition between activities','Adult directive / demand','Told "no" or "wait"','Preferred item or activity ended','Peer took item or entered space','Adult attention shifted away','Non-preferred or difficult task','Waiting / turn-taking','Request not understood / no way to communicate','Loud, crowded, or sensory input','Change in routine or staff','Free play / unstructured'],
+ cons:['Adult verbal attention','Redirected','Given item or activity','Demand removed / break given','Planned ignoring','Calm space / sensory break','Choice or visual support offered','Prompted to use words / AAC','Blocked / physical guidance','Peer reaction','Comfort (hug, lap)','First-then / visual timer shown'],
+ funcs:['Attention','Escape / avoid','Tangible / access','Sensory / automatic','Unknown'],
+ settings:['Circle / group time','Centers / free play','Table / fine-motor work','Snack / lunch','Transition','Outdoor play / gym','Hallway / bus','Arrival / dismissal','Toileting / diapering','Small group / therapy','Rest / quiet time']});
+const DEF=()=>Object.assign({v:1,listsV:2,staff:'',students:[],abc:[]},LISTS());
+const OLD_LISTS={
+ beh:['Hitting / kicking','Biting','Throwing objects','Elopement','Crying / tantrum','Screaming','Property destruction','Noncompliance'],
+ ante:['Transition','Demand / task given','Told "no" / wait','Item or activity removed','Adult attention removed','Peer took item / close to student','Loud or crowded','Change in routine','Unstructured time','Difficult task'],
+ cons:['Adult attention (verbal)','Task removed / break given','Given item or activity','Ignored','Redirected','Moved to calm space','Sensory break','Peer reaction','Physical support / block','Comfort'],
+ settings:['Circle / group time','Centers / free play','Table / work time','Snack / meal','Transition','Outdoor / gym','Hallway / bus','Toileting / self-care']};
+
+let storageOK=true,mem=null;
+function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){storageOK=false}
+ if(mem)return JSON.parse(mem);return null}
+function persist(){const s=JSON.stringify(db);try{localStorage.setItem(KEY,s)}catch(e){storageOK=false;mem=s}}
+const _saved=load();
+let db=Object.assign(DEF(),_saved||{});
+(function migrate(){
+ if(!_saved||_saved.listsV===2)return;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),L=LISTS();
+ if(same(db.behaviors.map(b=>b.name),OLD_LISTS.beh)&&db.behaviors.every((b,i)=>b.id==='b'+(i+1)))db.behaviors=L.behaviors;
+ ['ante','cons','settings'].forEach(k=>{if(same(db[k],OLD_LISTS[k]))db[k]=L[k]});
+ db.listsV=2;persist();
+})();
+let migNote=null;
+(function emojiMig(){
+ const bad=db.students.filter(s=>!isEmoji(s.name));if(!bad.length)return;
+ const used=new Set(db.students.map(s=>s.name)),pool=EMOJIS.filter(e=>!used.has(e)),map=[];
+ bad.forEach(s=>{const e=pool.shift()||'⭐';map.push(s.name+' → '+e);s.name=e});persist();migNote=map.join(', ');
+})();
+const ui={tab:'log',histStudent:'',trendStudent:'',range:30,trendBeh:''};
+let form=null,sheet=null,pendingUndo=null,toastT;
+
+const stu=id=>db.students.find(s=>s.id===id);
+const beh=id=>db.behaviors.find(b=>b.id===id);
+const sname=id=>(stu(id)||{name:'(removed)'}).name;
+const behNames=e=>e.beh.map(id=>(beh(id)||{name:'(removed)'}).name).join(', ');
+const joinOther=(arr,o)=>[...arr,o?'Other: '+o:''].filter(Boolean).join('; ');
+
+/* ---------- toast / tooltip ---------- */
+function toast(msg,undo){const t=$('#toast');t.innerHTML=esc(msg)+(undo?' <button data-act="undo">Undo</button>':'');pendingUndo=undo||null;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),undo?7000:2600)}
+const tip=$('#tip');
+document.addEventListener('pointerover',e=>{
+ const t=e.target.closest&&e.target.closest('[data-tip]');
+ if(!t){tip.style.display='none';return}
+ tip.textContent=t.dataset.tip;tip.style.display='block';
+ const r=t.getBoundingClientRect(),w=tip.offsetWidth;
+ tip.style.left=Math.max(6,Math.min(innerWidth-w-6,r.left+r.width/2-w/2))+'px';
+ tip.style.top=Math.max(6,r.top-tip.offsetHeight-8)+'px'});
+
+/* ---------- charts ---------- */
+function nm(v){const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p}
+function roundTop(x,y,w,h){const r=Math.min(3,h/2,w/2);return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`}
+function dayChart(days){
+ const W=340,H=150,L=26,R=6,T=10,B=22,pw=W-L-R,ph=H-T-B;
+ const max=nm(Math.max(...days.map(d=>d.n),1)),bw=pw/days.length,w=Math.max(3,Math.min(18,bw*.62));
+ const Y=v=>T+ph-v/max*ph;
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Incidents per day">`;
+ [0,max/2,max].forEach(v=>{if(v%1)return;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v?'#ecdcdf':'#cdb5ba'}"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${v}</text>`});
+ const step=Math.ceil(days.length/6);
+ days.forEach((d,i)=>{
+  const cx=L+bw*i+bw/2,h=d.n/max*ph;
+  if(d.n)s+=`<path d="${roundTop(cx-w/2,Y(d.n),w,h)}" fill="#a8284a"/>`;
+  if(i%step===0||i===days.length-1)s+=`<text x="${cx}" y="${H-6}" text-anchor="middle">${d.label}</text>`;
+  s+=`<rect x="${L+bw*i}" y="${T}" width="${bw}" height="${ph}" fill="transparent" data-tip="${esc(d.full+': '+d.n+' incident'+(d.n===1?'':'s'))}"/>`});
+ return s+'</svg>'}
+function hbars(items){
+ items=items.filter(i=>i.n>0).sort((a,b)=>b.n-a.n).slice(0,8);
+ if(!items.length)return '<p class="sm">No data yet.</p>';
+ const mx=items[0].n;
+ return items.map(i=>`<div class="hb" data-tip="${esc(i.label+': '+i.n)}"><span>${esc(i.label)}</span><div class="tr"><div class="fl" style="width:${i.n/mx*100}%"></div></div><span class="n">${i.n}</span></div>`).join('')}
+function tally(entries,fn){const m={};entries.forEach(e=>{const ks=fn(e);(Array.isArray(ks)?ks:[ks]).forEach(k=>{if(k)m[k]=(m[k]||0)+1})});return Object.entries(m).map(([label,n])=>({label,n}))}
+
+/* ---------- views ---------- */
+function emptyStudents(){return `<h2>Welcome</h2><div class="empty"><p>Your class list is empty.</p><button class="btn" data-act="tab" data-t="setup">Add students</button><p class="sm">Students are shown as emojis, so no names are stored in the app.</p><button class="btn alt sm" data-act="demo">Try with demo data</button></div>`}
+function rLog(){
+ if(!db.students.length)return emptyStudents();
+ const today=dkey(Date.now());
+ const cnt=id=>db.abc.filter(e=>e.studentId===id&&dkey(e.ts)===today).length;
+ const te=db.abc.filter(e=>dkey(e.ts)===today).sort((a,b)=>b.ts-a.ts);
+ const stale=db.abc.length>0&&(!db.lastBackup||Date.now()-db.lastBackup>14*864e5);
+ return (migNote?'<div class="banner" style="margin-top:14px">Names were replaced with emojis: '+esc(migNote)+'. Write this down now; the names are no longer stored.<br><button class="btn sm" style="margin-top:8px" data-act="dismissMig">Got it</button></div>':'')+(stale?'<div class="banner" style="margin-top:14px">💾 You haven’t backed up recently. <button class="btn sm" style="margin-top:8px" data-act="tab" data-t="setup">Go to Setup → Full backup</button></div>':'')+`<h2>Tap a student to record a behavior (ABC)</h2><div class="grid">${db.students.map(s=>`<button class="stu" data-act="abcNew" data-id="${s.id}" aria-label="Student ${esc(s.name)}"><b class="em">${esc(s.name)}</b><small>${cnt(s.id)} today</small></button>`).join('')}</div>
+ <h2>Today</h2>${te.length?te.map(e=>`<div class="card item" data-act="abcEdit" data-id="${e.id}"><div><b>${esc(sname(e.studentId))}</b> · ${esc(behNames(e))}<p class="sm">${esc(joinOther(e.ante.map(String),e.anteOther)||'No antecedent')} → ${esc(joinOther(e.consq,e.consqOther)||'No consequence')}</p></div><span class="t">${fmtTime(e.ts)}</span></div>`).join(''):'<p class="sm">Nothing logged yet today.</p>'}`}
+function rHistory(){
+ const opts=db.students.map(s=>`<option value="${s.id}" ${ui.histStudent===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+ let rows=db.abc.map(e=>({k:'abc',ts:e.ts,e}));
+ if(ui.histStudent)rows=rows.filter(r=>r.e.studentId===ui.histStudent);
+  rows.sort((a,b)=>b.ts-a.ts);const total=rows.length;rows=rows.slice(0,200);
+ let last='',h=`<h2>History</h2><div class="row noprint"><select data-ui="histStudent"><option value="">All students</option>${opts}</select></div>
+ <div class="row noprint" style="margin-top:10px"><button class="btn alt sm" data-act="csvAbc">⬇ Export to CSV</button></div>`;
+ if(!rows.length)return h+'<p class="sm">No entries yet.</p>';
+ rows.forEach(r=>{const dk=dkey(r.ts);if(dk!==last){h+=`<div class="day">${fmtDay(r.ts)}</div>`;last=dk}
+  if(r.k==='abc'){const e=r.e;h+=`<div class="card"><div class="item"><div><span class="tag">ABC</span> <b>${esc(sname(e.studentId))}</b><p class="gt">${esc(behNames(e))}${e.intensity?' · '+INTENS[e.intensity-1]:''}</p>
+   <p class="sm"><b>A:</b> ${esc(joinOther(e.ante,e.anteOther)||'—')}<br><b>C:</b> ${esc(joinOther(e.consq,e.consqOther)||'—')}${e.func?'<br><b>Function:</b> '+esc(e.func):''}${e.setting?'<br><b>Setting:</b> '+esc(e.setting):''}${e.dur?'<br><b>Duration:</b> '+esc(e.dur)+' min':''}${e.note?'<br>'+esc(e.note):''}</p></div><span class="t">${fmtTime(e.ts)}</span></div>
+   <div class="row noprint" style="margin-top:8px"><button class="btn alt sm" data-act="abcEdit" data-id="${e.id}">Edit</button><button class="btn danger sm" data-act="delAbc" data-id="${e.id}">Delete</button></div></div>`}
+});
+ if(total>200)h+=`<p class="sm">Showing the 200 most recent of ${total}. Use the CSV export for everything.</p>`;
+ return h}
+function rTrends(){
+ if(!db.students.length)return emptyStudents();
+ let sid=ui.trendStudent;if(!stu(sid))sid=ui.trendStudent=db.students[0].id;
+ const start=ui.range?startOfDay(Date.now()-(ui.range-1)*864e5):0;
+ const all=db.abc.filter(e=>e.studentId===sid&&e.ts>=start);
+ const abc=ui.trendBeh?all.filter(e=>e.beh.includes(ui.trendBeh)):all;
+ const chip=(act,k,v,label,on)=>`<button class="chip ${on?'on':''}" data-act="${act}" data-v="${esc(v)}">${on?'✓ ':''}${esc(label)}</button>`;
+ let h=`<div class="printonly"><h2>${esc(sname(sid))} — progress summary</h2><p>${ui.range?'Last '+ui.range+' days':'All data'} · printed ${new Date().toLocaleDateString()}</p></div>
+ <h2 class="noprint">Trends</h2><div class="chips noprint">${db.students.map(s=>chip('trStu','',s.id,s.name,s.id===sid)).join('')}</div>
+ <div class="chips noprint" style="margin-top:10px">${[[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[0,'All']].map(r=>chip('trRange','',r[0],r[1],ui.range===r[0])).join('')}</div>
+ <h2>ABC patterns</h2><div class="chips noprint" style="margin-bottom:12px">${chip('trBeh','','','All behaviors',!ui.trendBeh)}${db.behaviors.map(b=>chip('trBeh','',b.id,b.name,ui.trendBeh===b.id)).join('')}</div>`;
+ if(!abc.length)h+='<div class="empty">No ABC entries for this selection.</div>';
+ else{
+  const nd=ui.range||Math.min(90,Math.max(7,Math.ceil((Date.now()-Math.min(...abc.map(e=>e.ts)))/864e5)+1));
+  const days=[];for(let i=nd-1;i>=0;i--){const t=startOfDay(Date.now()-i*864e5),k=dkey(t);days.push({k,label:(new Date(t).getMonth()+1)+'/'+new Date(t).getDate(),full:fmtDay(t),n:0})}
+  abc.forEach(e=>{const d=days.find(x=>x.k===dkey(e.ts));if(d)d.n++});
+  const inten=abc.filter(e=>e.intensity),avg=inten.length?(inten.reduce((a,e)=>a+e.intensity,0)/inten.length).toFixed(1):'–';
+  const f=tally(abc,e=>e.func).sort((a,b)=>b.n-a.n)[0];
+  h+=`<div class="tiles"><div class="tile"><b>${abc.length}</b><span>incidents</span></div><div class="tile"><b>${days.filter(d=>d.n).length}<small style="font-size:15px;color:#6b5459"> / ${days.length}</small></b><span>days with incidents</span></div><div class="tile"><b>${avg}</b><span>avg intensity (1–3)</span></div><div class="tile"><b style="font-size:18px;line-height:1.5">${f?esc(f.label):'–'}</b><span>most common function</span></div></div>
+  <div class="card"><h3>Incidents per day</h3>${dayChart(days)}</div>
+  <div class="card"><h3>Antecedents (what came before)</h3>${hbars(tally(abc,e=>[...e.ante,e.anteOther?'Other':'']))}</div>
+  <div class="card"><h3>Consequences (what came after)</h3>${hbars(tally(abc,e=>[...e.consq,e.consqOther?'Other':'']))}</div>
+  <div class="card"><h3>Function</h3>${hbars(tally(abc,e=>e.func))}</div>
+  ${ui.trendBeh?'':`<div class="card"><h3>Behaviors</h3>${hbars(tally(abc,e=>e.beh.map(id=>(beh(id)||{name:'(removed)'}).name)))}</div>`}
+  <div class="card"><h3>Setting / activity</h3>${hbars(tally(abc,e=>e.setting))}</div>
+  <div class="card"><h3>Time of day</h3>${hbars(tally(abc,e=>{const h=new Date(e.ts).getHours();return (h%12||12)+(h<12?' AM':' PM')}))}</div>`}
+ return h+`<p class="noprint">${IN_VIEWER?'':'<button class="btn alt" data-act="print">🖨 Print / save as PDF</button>'}</p>`}
+function listEd(k,title,hint){return `<div class="card"><h3>${title}</h3><p class="sm">${hint}</p><div class="chips" style="margin:8px 0">${db[k].map((v,i)=>`<span class="chip x">${esc(v)}<button data-act="listDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join('')}</div><div class="row"><input id="add_${k}" placeholder="Add…" data-enter="listAdd" data-k="${k}"><button class="btn sm" data-act="listAdd" data-k="${k}">Add</button></div></div>`}
+function rSetup(){
+ const usedE=new Set(db.students.map(s=>s.name));
+ let h=`<h2>Setup</h2>${storageOK?'':'<div class="banner">⚠ This browser isn’t saving data here (private mode or blocked storage), so entries will be lost when you close the page. Use Full backup often.</div>'}
+ <div class="banner">🔒 Data is saved only on <b>this device and browser</b>. Students appear only as emojis, so keep your own key (which emoji is which child) on paper. Never email a Full backup.</div>
+ <div class="card"><h3>Students</h3><p class="sm">Each student is an emoji. Keep your own key (which emoji is which child) on paper, not in this app.</p>
+ <div class="chips" style="margin:10px 0">${db.students.map(s=>`<span class="chip x" style="font-size:26px">${esc(s.name)}<button data-act="delStu" data-id="${s.id}" aria-label="Remove student ${esc(s.name)}">×</button></span>`).join('')||'<span class="sm">No students yet.</span>'}</div>
+ <p class="sm"><b>Tap an emoji to add a student:</b></p>
+ <div class="emojis">${EMOJIS.filter(e=>!usedE.has(e)).map(e=>`<button class="emo" data-act="addEmoji" data-e="${e}" aria-label="Add ${e}">${e}</button>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><input id="addEmo" placeholder="Or paste a different emoji" data-enter="addEmojiCustom"><button class="btn sm" data-act="addEmojiCustom">Add</button></div></div>
+ <div class="card"><h3>Target behaviors</h3><p class="sm">Write operational definitions so everyone on the team counts the same thing.</p>
+ ${db.behaviors.map(b=>`<div style="margin:10px 0"><div class="row"><input value="${esc(b.name)}" data-edit="bn:${b.id}" aria-label="Behavior name"><button class="btn danger sm" data-act="delBeh" data-id="${b.id}">×</button></div><input style="margin-top:6px;font-size:14px" value="${esc(b.def)}" placeholder="Definition" data-edit="bd:${b.id}" aria-label="Definition"></div>`).join('')}
+ <div class="row"><input id="addBeh" placeholder="New behavior name" data-enter="addBeh"><button class="btn sm" data-act="addBeh">Add</button></div></div>
+ ${listEd('ante','Antecedents','What happened right before the behavior.')}${listEd('cons','Consequences','What happened right after.')}${listEd('funcs','Functions','Hypothesized reason for the behavior.')}${listEd('settings','Settings / activities','Where or when it happened.')}
+ <div class="card"><h3>Share &amp; back up</h3>
+ <p class="sm"><b>Share with your team:</b> download the app file and send it. Each teacher’s data stays on their own device.</p>
+ <div class="row" style="flex-wrap:wrap;margin-bottom:10px"><button class="btn" data-act="saveApp">⬇ Download app file</button><button class="btn alt" data-act="expTpl">Export behavior &amp; option lists</button></div>
+ <p class="sm">The lists file has no student information, so it is safe to share. Others can load it with Import.</p>
+ <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+ <p class="sm"><b>Back up your data</b> (contains student information — keep it private). Last backup: ${db.lastBackup?fmtDay(db.lastBackup):'never'}</p>
+ <div class="row" style="flex-wrap:wrap"><button class="btn alt" data-act="expAll">⬇ Full backup</button><button class="btn alt" data-act="impBtn">⬆ Import file</button></div></div>
+ <div class="card"><h3>Demo &amp; reset</h3><div class="row" style="flex-wrap:wrap"><button class="btn alt sm" data-act="resetLists">Reset lists to preschool defaults</button><button class="btn alt sm" data-act="demo">Load demo data</button><button class="btn alt sm" data-act="clearDemo">Remove demo data</button><button class="btn danger sm" data-act="eraseAll">Erase everything</button></div></div>`;
+ return h}
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ui.tab));
+ $('#date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ $('#main').innerHTML=({log:rLog,history:rHistory,trends:rTrends,setup:rSetup})[ui.tab]()}
+
+/* ---------- sheets ---------- */
+const chips=(k,list,sel,single,labelFn)=>`<div class="chips">${list.map(v=>{const val=typeof v==='object'?v.id:v,lab=typeof v==='object'?v.name:v,on=single?sel===val:sel.includes(val);return `<button class="chip ${on?'on':''}" data-act="chip" data-k="${k}" data-v="${esc(val)}" ${single?'data-single="1"':''} ${typeof v==='object'&&v.def?`title="${esc(v.def)}"`:''}>${on?'✓ ':''}${esc(lab)}</button>`}).join('')}</div>`;
+function sheetHTML(){
+ if(sheet==='abc'){const f=form;return `<div class="sh-head"><h3>${f.editId?'Edit ABC':'ABC'} · ${esc(sname(f.studentId))}</h3><button class="x" data-act="closeSheet" aria-label="Close">×</button></div><div class="sh-body">
+  <label>When</label><input type="datetime-local" value="${esc(f.when)}" data-f="when">
+  <label>A — Antecedent <small>what happened right before</small></label>${chips('ante',db.ante,f.ante)}<input style="margin-top:8px" placeholder="Other antecedent…" value="${esc(f.anteOther)}" data-f="anteOther">
+  <label>B — Behavior <small>tap all that happened</small></label>${chips('beh',db.behaviors,f.beh)}
+  <label>Intensity</label><div class="chips">${INTENS.map((n,i)=>`<button class="chip ${f.intensity===i+1?'on':''}" data-act="int" data-v="${i+1}">${f.intensity===i+1?'✓ ':''}${i+1} · ${n}</button>`).join('')}</div>
+  <label>Duration <small>minutes, optional</small></label><input type="number" inputmode="decimal" min="0" step="0.5" value="${esc(f.dur)}" data-f="dur">
+  <label>C — Consequence <small>what happened right after</small></label>${chips('consq',db.cons,f.consq)}<input style="margin-top:8px" placeholder="Other consequence…" value="${esc(f.consqOther)}" data-f="consqOther">
+  <label>Likely function <small>your best guess</small></label>${chips('func',db.funcs,f.func,true)}
+  <label>Setting / activity</label><select data-f="setting"><option value="">—</option>${db.settings.map(s=>`<option ${f.setting===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+  <label>Note</label><textarea data-f="note">${esc(f.note)}</textarea>
+  <label>Staff initials</label><input value="${esc(f.staff)}" data-f="staff"></div>
+  <div class="sh-foot"><button class="btn alt" data-act="closeSheet">Cancel</button><button class="btn" data-act="saveAbc">Save</button></div>`}
+ return ''}
+function renderSheet(){
+ const el=$('#sheet'),prev=el.querySelector('.sh-body'),st=prev?prev.scrollTop:0;
+ el.innerHTML=sheetHTML();$('#sheetWrap').classList.add('open');document.body.style.overflow='hidden';
+ const b=el.querySelector('.sh-body');if(b)b.scrollTop=st}
+function closeSheet(){
+ sheet=form=null;$('#sheetWrap').classList.remove('open');document.body.style.overflow='';$('#sheet').innerHTML='';render()}
+
+/* ---------- actions ---------- */
+const A={
+ tab:el=>{ui.tab=el.dataset.t;render();scrollTo(0,0)},
+ closeSheet:()=>closeSheet(),
+ undo:()=>{if(pendingUndo)pendingUndo();pendingUndo=null;$('#toast').classList.remove('show')},
+ abcNew:el=>{form={studentId:el.dataset.id,when:toLocalInput(Date.now()),setting:'',ante:[],anteOther:'',beh:[],consq:[],consqOther:'',func:'',intensity:0,dur:'',staff:db.staff||'',note:''};sheet='abc';renderSheet()},
+ abcEdit:el=>{const e=db.abc.find(x=>x.id===el.dataset.id);if(!e)return;form=JSON.parse(JSON.stringify(e));form.when=toLocalInput(e.ts);form.editId=e.id;form.dur=e.dur||'';sheet='abc';renderSheet()},
+ chip:el=>{const k=el.dataset.k,v=el.dataset.v;if(el.dataset.single)form[k]=form[k]===v?'':v;else{const a=form[k],i=a.indexOf(v);i>=0?a.splice(i,1):a.push(v)}renderSheet()},
+ int:el=>{const n=+el.dataset.v;form.intensity=form.intensity===n?0:n;renderSheet()},
+ saveAbc:()=>{
+  if(!form.beh.length){toast('Pick at least one behavior');return}
+  const e={id:form.editId||uid(),ts:fromLocalInput(form.when),studentId:form.studentId,setting:form.setting,ante:form.ante,anteOther:form.anteOther.trim(),beh:form.beh,consq:form.consq,consqOther:form.consqOther.trim(),func:form.func,intensity:form.intensity,dur:form.dur,staff:form.staff.trim(),note:form.note.trim()};
+  if(form.editId){db.abc=db.abc.map(x=>x.id===e.id?e:x)}else db.abc.push(e);
+  db.staff=e.staff;persist();const edit=!!form.editId;closeSheet();
+  toast(edit?'Entry updated':'ABC saved',edit?null:()=>{db.abc=db.abc.filter(x=>x.id!==e.id);persist();render()})},
+ delAbc:el=>{const id=el.dataset.id;askConfirm('Delete this ABC entry?',()=>{db.abc=db.abc.filter(x=>x.id!==id);persist();render()})},
+ addEmoji:el=>addStudentEmoji(el.dataset.e),
+ addEmojiCustom:()=>{const v=($('#addEmo').value||'').trim();if(!v)return;let g=v;try{g=new Intl.Segmenter().segment(v)[Symbol.iterator]().next().value.segment}catch(e){g=Array.from(v)[0]}
+  if(!isEmoji(g)){toast('Please paste a single emoji');return}addStudentEmoji(g)},
+ dismissMig:()=>{migNote=null;render()},
+ delStu:el=>{const s=stu(el.dataset.id),id=s.id;askConfirm('Remove '+s.name+' and ALL their ABC entries?',()=>{db.students=db.students.filter(x=>x.id!==id);db.abc=db.abc.filter(x=>x.studentId!==id);persist();render()},'Remove')},
+ addBeh:()=>{const n=$('#addBeh').value.trim();if(!n)return;db.behaviors.push({id:uid(),name:n,def:''});persist();render()},
+ delBeh:el=>{const b=beh(el.dataset.id);askConfirm('Remove “'+b.name+'”? Past entries will show it as removed.',()=>{db.behaviors=db.behaviors.filter(x=>x.id!==b.id);persist();render()},'Remove')},
+ listAdd:el=>{const k=el.dataset.k,i=$('#add_'+k),v=i.value.trim();if(!v)return;db[k].push(v);persist();render()},
+ listDel:el=>{db[el.dataset.k].splice(+el.dataset.i,1);persist();render()},
+ trStu:el=>{ui.trendStudent=el.dataset.v;render()},
+ trRange:el=>{ui.range=+el.dataset.v;render()},
+ trBeh:el=>{ui.trendBeh=el.dataset.v;render()},
+ print:()=>window.print(),
+ csvAbc:()=>{const r=[['Date','Time','Student','Setting','Antecedent','Behavior','Intensity','Duration (min)','Consequence','Function','Staff','Note']];
+  db.abc.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>r.push([dkey(e.ts),fmtTime(e.ts),sname(e.studentId),e.setting,joinOther(e.ante,e.anteOther),behNames(e),e.intensity?INTENS[e.intensity-1]:'',e.dur,joinOther(e.consq,e.consqOther),e.func,e.staff,e.note]));
+  dl('ABC-data-'+dkey(Date.now())+'.csv',csv(r),'text/csv')},
+ saveApp:()=>dl('ABC-Behavior-Tracker.html',SRC,'text/html'),
+ expTpl:()=>dl('ABC-tracker-lists.json',JSON.stringify({kind:'template',v:1,behaviors:db.behaviors,ante:db.ante,cons:db.cons,funcs:db.funcs,settings:db.settings},null,1),'application/json'),
+ expAll:()=>dl('ABC-tracker-backup-'+dkey(Date.now())+'.json',JSON.stringify(Object.assign({kind:'backup'},db),null,1),'application/json'),
+ impBtn:()=>$('#file').click(),
+ demo:()=>{loadDemo()},
+ clearDemo:()=>{const ids=db.students.filter(s=>s.demo).map(s=>s.id);if(!ids.length){toast('No demo data loaded');return}
+  db.students=db.students.filter(s=>!s.demo);db.abc=db.abc.filter(x=>!ids.includes(x.studentId));persist();render();toast('Demo data removed')},
+ eraseAll:()=>askConfirm('Erase ALL students and data on this device? This cannot be undone.',()=>setTimeout(()=>askConfirm('Really erase everything? Make sure you have a Full backup first.',()=>{db=DEF();persist();render()},'Erase everything'),50),'Continue'),
+ resetLists:()=>askConfirm('Replace the behaviors and option lists with the preschool defaults? Past entries keep their data, but behaviors you added yourself will show as removed.',()=>{Object.assign(db,LISTS());persist();render();toast('Lists reset')},'Reset'),
+ dlgOk:()=>{$('#dlgWrap').classList.remove('open');const f=dlgYes;dlgYes=null;if(f)f()},
+ dlgNo:()=>{$('#dlgWrap').classList.remove('open');dlgYes=null}
+};
+let dlgYes=null;
+function askConfirm(msg,yes,label){dlgYes=yes;$('#dlgMsg').textContent=msg;$('#dlgOk').textContent=label||'Delete';$('#dlgWrap').classList.add('open')}
+function addStudentEmoji(e){if(db.students.some(s=>s.name===e)){toast('That emoji is already used');return}db.students.push({id:uid(),name:e});persist();render()}
+const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=c==null?'':String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
+let DLCAP=null;
+try{if(window.claude&&claude.use)claude.use('downloads').then(c=>{DLCAP=c;if(ui.tab==='setup')render()}).catch(()=>{})}catch(e){}
+const IN_VIEWER=!!(window.claude&&claude.use);
+function dl(name,text,type){
+ if(DLCAP){DLCAP.save({filename:name,data:text}).then(()=>{if(/backup/.test(name)){db.lastBackup=Date.now();persist()}toast('Saved '+name)}).catch(err=>{if(!err||err.code!=='declined')toast('Could not save the file here')});return}
+ if(IN_VIEWER){toast('Downloads are not available in this view');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);if(/backup/.test(name)){db.lastBackup=Date.now();persist()}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.closest('.card[data-act]')&&e.target.closest('button[data-act]')&&e.target.closest('button[data-act]')!==el)return;const f=A[el.dataset.act];if(f)f(el,e)});
+function setField(el,ev){
+ const d=el.dataset;
+ if(d.f!==undefined&&form)form[d.f]=el.value;
+ if(d.ui!==undefined){ui[d.ui]=el.value;render()}}
+document.addEventListener('input',e=>setField(e.target,e));
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
+ if(d.edit){const [k,id]=d.edit.split(':');if(k==='stu'){const s=stu(id);if(el.value.trim())s.name=el.value.trim()}
+  if(k==='bn'){const b=beh(id);if(el.value.trim())b.name=el.value.trim()}if(k==='bd')beh(id).def=el.value.trim();persist()}
+ if(d.ui!==undefined||d.f==='setting')setField(el,e)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){e.preventDefault();A[e.target.dataset.enter](e.target)}if(e.key==='Escape'&&sheet)closeSheet()});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result);
+  if(j.kind==='template'){const merge=(k,key)=>{(j[k]||[]).forEach(v=>{if(k==='behaviors'){if(!db.behaviors.some(b=>b.name.toLowerCase()===v.name.toLowerCase()))db.behaviors.push({id:uid(),name:v.name,def:v.def||''})}else if(!db[k].some(x=>x.toLowerCase()===String(v).toLowerCase()))db[k].push(String(v))})};
+   ['behaviors','ante','cons','funcs','settings'].forEach(k=>merge(k));persist();render();toast('Lists merged')}
+  else if(j.kind==='backup'){askConfirm('Replace ALL data on this device with this backup?',()=>{delete j.kind;db=Object.assign(DEF(),j);persist();render();toast('Backup restored')},'Replace')}
+  else toast('Unrecognized file')}catch(err){toast('Could not read that file')}};r.readAsText(f)});
+
+/* ---------- demo data ---------- */
+function loadDemo(){
+ if(db.students.some(s=>s.demo)){toast('Demo data already loaded');return}
+ let a=20260101;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const pick=arr=>arr[Math.floor(rnd()*arr.length)];
+ const specs=[
+  {n:'🦊',fn:'Escape / avoid',bs:['b3','b5','b8']},
+  {n:'🐻',fn:'Attention',bs:['b1','b6']},
+  {n:'🐸',fn:'Tangible / access',bs:['b1','b2','b4']},
+  {n:'🐢',fn:'Sensory / automatic',bs:['b4','b5']}];
+ const poolE=EMOJIS.filter(e=>!db.students.some(x=>x.name===e)).reverse();
+ specs.forEach(sp=>{
+  const s={id:uid(),name:poolE.shift()||'⭐',demo:true};db.students.push(s);
+  for(let d=29;d>=0;d--){const t0=new Date(Date.now()-d*864e5);if(t0.getDay()===0||t0.getDay()===6)continue;const prog=(29-d)/29;
+   const n=Math.max(0,Math.round(rnd()*3*(1.1-prog*.6)));
+   for(let k=0;k<n;k++){const t=new Date(t0);t.setHours(8+Math.floor(rnd()*7),Math.floor(rnd()*60),0,0);
+    db.abc.push({id:uid(),ts:t.getTime(),studentId:s.id,setting:pick(db.settings),ante:[pick(db.ante)],anteOther:'',beh:[pick(sp.bs)],consq:[pick(db.cons)],consqOther:'',func:rnd()<.8?sp.fn:'Unknown',intensity:1+Math.floor(rnd()*3),dur:'',staff:'',note:''})}
+  }});
+ persist();render();toast('Demo data loaded (fake students)')}
+
+/* ---------- start ---------- */
+render();
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
