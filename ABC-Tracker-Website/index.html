@@ -141,26 +141,19 @@ const INTENS=['Mild','Moderate','Severe'];
 
 const LISTS=()=>({
  behaviors:[
-  {id:'b1',name:'Hitting / kicking / pushing',def:'Hand, foot, or object makes forceful contact with another person'},
-  {id:'b2',name:'Biting',def:'Teeth make contact with another person or with self'},
-  {id:'b9',name:'Scratching / pinching / hair pulling',def:'Fingernails or fingers grab, pinch, scratch, or pull another person’s skin or hair'},
-  {id:'b3',name:'Throwing / sweeping items',def:'Throws objects or sweeps materials off a surface, away from the body'},
-  {id:'b4',name:'Elopement',def:'Leaves the assigned area, group, or classroom without permission or an adult'},
-  {id:'b5',name:'Tantrum / meltdown',def:'Crying, screaming, or flailing that lasts longer than 30 seconds'},
-  {id:'b6',name:'Screaming / yelling',def:'Loud vocalization above indoor voice that is not part of play'},
-  {id:'b10',name:'Flopping / dropping to floor',def:'Drops body to the floor or goes limp when asked to move or transition'},
-  {id:'b8',name:'Noncompliance / refusal',def:'Does not begin an adult direction within 10 seconds, or says or signals no'},
-  {id:'b7',name:'Property destruction',def:'Rips, breaks, or damages materials, furniture, or others’ work'},
-  {id:'b11',name:'Grabbing peers’ items',def:'Takes an item from a peer’s hands or space without asking'},
-  {id:'b12',name:'Spitting',def:'Expels saliva toward a person or object'},
-  {id:'b13',name:'Self-injury',def:'Hits, bites, or bangs own head or body in a way that could cause harm'},
-  {id:'b14',name:'Mouthing / eating non-food items',def:'Puts non-food objects in the mouth beyond brief exploration'},
-  {id:'b15',name:'Disrobing',def:'Removes clothing, shoes, or diaper at an inappropriate time'}],
+  {id:'b1',name:'Hitting / kicking',def:'Open or closed hand or foot contact with another person'},
+  {id:'b2',name:'Biting',def:'Teeth contact with another person or self'},
+  {id:'b3',name:'Throwing objects',def:'Throwing or sweeping items off a surface'},
+  {id:'b4',name:'Elopement',def:'Leaving the assigned area without permission'},
+  {id:'b5',name:'Crying / tantrum',def:'Crying, dropping to the floor, or flailing for more than 10 seconds'},
+  {id:'b6',name:'Screaming',def:'Loud vocalization above conversational level, not part of play'},
+  {id:'b7',name:'Property destruction',def:'Breaking, ripping, or damaging materials'},
+  {id:'b8',name:'Noncompliance',def:'Not starting a requested task within 10 seconds'}],
  ante:['Transition between activities','Adult directive / demand','Told "no" or "wait"','Preferred item or activity ended','Peer took item or entered space','Adult attention shifted away','Non-preferred or difficult task','Waiting / turn-taking','Request not understood / no way to communicate','Loud, crowded, or sensory input','Change in routine or staff','Free play / unstructured'],
  cons:['Adult verbal attention','Redirected','Given item or activity','Demand removed / break given','Planned ignoring','Calm space / sensory break','Choice or visual support offered','Prompted to use words / AAC','Blocked / physical guidance','Peer reaction','Comfort (hug, lap)','First-then / visual timer shown'],
  funcs:['Attention','Escape / avoid','Tangible / access','Sensory / automatic','Unknown'],
  settings:['Circle / group time','Centers / free play','Table / fine-motor work','Snack / lunch','Transition','Outdoor play / gym','Hallway / bus','Arrival / dismissal','Toileting / diapering','Small group / therapy','Rest / quiet time']});
-const DEF=()=>Object.assign({v:1,listsV:2,staff:'',students:[],abc:[]},LISTS());
+const DEF=()=>Object.assign({v:1,listsV:3,staff:'',students:[],abc:[]},LISTS());
 const OLD_LISTS={
  beh:['Hitting / kicking','Biting','Throwing objects','Elopement','Crying / tantrum','Screaming','Property destruction','Noncompliance'],
  ante:['Transition','Demand / task given','Told "no" / wait','Item or activity removed','Adult attention removed','Peer took item / close to student','Loud or crowded','Change in routine','Unstructured time','Difficult task'],
@@ -173,12 +166,15 @@ function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}
 function persist(){const s=JSON.stringify(db);try{localStorage.setItem(KEY,s)}catch(e){storageOK=false;mem=s}}
 const _saved=load();
 let db=Object.assign(DEF(),_saved||{});
+const PK15=['Hitting / kicking / pushing','Biting','Scratching / pinching / hair pulling','Throwing / sweeping items','Elopement','Tantrum / meltdown','Screaming / yelling','Flopping / dropping to floor','Noncompliance / refusal','Property destruction','Grabbing peers’ items','Spitting','Self-injury','Mouthing / eating non-food items','Disrobing'];
 (function migrate(){
- if(!_saved||_saved.listsV===2)return;
- const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),L=LISTS();
- if(same(db.behaviors.map(b=>b.name),OLD_LISTS.beh)&&db.behaviors.every((b,i)=>b.id==='b'+(i+1)))db.behaviors=L.behaviors;
+ if(!_saved||_saved.listsV===3)return;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),L=LISTS(),names=db.behaviors.map(b=>b.name);
+ if(same(names,OLD_LISTS.beh)||same(names,PK15)){
+  const keep=db.behaviors.filter(b=>!L.behaviors.some(x=>x.id===b.id)&&db.abc.some(e=>e.beh.includes(b.id)));
+  db.behaviors=L.behaviors.concat(keep)}
  ['ante','cons','settings'].forEach(k=>{if(same(db[k],OLD_LISTS[k]))db[k]=L[k]});
- db.listsV=2;persist();
+ db.listsV=3;persist();
 })();
 let migNote=null;
 (function emojiMig(){
@@ -302,7 +298,7 @@ function rSetup(){
  <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
  <p class="sm"><b>Back up your data</b> (contains student information — keep it private). Last backup: ${db.lastBackup?fmtDay(db.lastBackup):'never'}</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn alt" data-act="expAll">⬇ Full backup</button><button class="btn alt" data-act="impBtn">⬆ Import file</button></div></div>
- <div class="card"><h3>Demo &amp; reset</h3><div class="row" style="flex-wrap:wrap"><button class="btn alt sm" data-act="resetLists">Reset lists to preschool defaults</button><button class="btn alt sm" data-act="demo">Load demo data</button><button class="btn alt sm" data-act="clearDemo">Remove demo data</button><button class="btn danger sm" data-act="eraseAll">Erase everything</button></div></div>`;
+ <div class="card"><h3>Demo &amp; reset</h3><div class="row" style="flex-wrap:wrap"><button class="btn alt sm" data-act="resetLists">Reset lists to defaults</button><button class="btn alt sm" data-act="demo">Load demo data</button><button class="btn alt sm" data-act="clearDemo">Remove demo data</button><button class="btn danger sm" data-act="eraseAll">Erase everything</button></div></div>`;
  return h}
 function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ui.tab));
@@ -372,7 +368,7 @@ const A={
  clearDemo:()=>{const ids=db.students.filter(s=>s.demo).map(s=>s.id);if(!ids.length){toast('No demo data loaded');return}
   db.students=db.students.filter(s=>!s.demo);db.abc=db.abc.filter(x=>!ids.includes(x.studentId));persist();render();toast('Demo data removed')},
  eraseAll:()=>askConfirm('Erase ALL students and data on this device? This cannot be undone.',()=>setTimeout(()=>askConfirm('Really erase everything? Make sure you have a Full backup first.',()=>{db=DEF();persist();render()},'Erase everything'),50),'Continue'),
- resetLists:()=>askConfirm('Replace the behaviors and option lists with the preschool defaults? Past entries keep their data, but behaviors you added yourself will show as removed.',()=>{Object.assign(db,LISTS());persist();render();toast('Lists reset')},'Reset'),
+ resetLists:()=>askConfirm('Replace the behaviors and option lists with the defaults? Past entries keep their data, but behaviors you added yourself will show as removed.',()=>{Object.assign(db,LISTS());persist();render();toast('Lists reset')},'Reset'),
  dlgOk:()=>{$('#dlgWrap').classList.remove('open');const f=dlgYes;dlgYes=null;if(f)f()},
  dlgNo:()=>{$('#dlgWrap').classList.remove('open');dlgYes=null}
 };
