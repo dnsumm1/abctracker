@@ -29,7 +29,10 @@ header{background:var(--navy);color:#fff;padding:env(safe-area-inset-top) 0 0;po
 .hd{display:flex;gap:12px;align-items:center;padding:12px 16px 10px}
 .logo{width:42px;height:42px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:.5px;background:rgba(255,255,255,.1)}
 .hd h1{font-size:19px;margin:0;line-height:1.15}
-.hd small{opacity:.85;font-size:13px}
+.hd small{opacity:.85;font-size:13px;white-space:nowrap}
+.hdrow{display:flex;gap:10px;align-items:center;margin-top:3px}
+#classSel{width:auto;max-width:60%;padding:4px 28px 4px 10px;font-weight:700;font-size:14px;color:#fff;background-color:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.4);border-radius:8px}
+#classSel option{color:#2a1a1e;background:#fff}
 .tabs{display:flex;padding:0 12px;gap:2px;overflow-x:auto}
 .tabs button{flex:1;min-width:64px;border:0;background:transparent;color:#f3d9df;padding:11px 6px;font-weight:600;font-size:14px;border-radius:10px 10px 0 0}
 .tabs button.on{background:var(--bg);color:var(--ink)}
@@ -105,7 +108,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}td,th{bo
 </head>
 <body>
 <header>
-  <div class="hd"><div class="logo">ABC</div><div><h1>ABC Behavior Tracker</h1><small id="date"></small></div></div>
+  <div class="hd"><div class="logo">ABC</div><div style="min-width:0;flex:1"><h1>ABC Behavior Tracker</h1><div class="hdrow"><select id="classSel" aria-label="Class"></select><small id="date"></small></div></div></div>
   <nav class="tabs" role="tablist">
     <button data-act="tab" data-t="log" role="tab">ABC Log</button>
     <button data-act="tab" data-t="history" role="tab">History</button>
@@ -176,6 +179,7 @@ const PK15=['Hitting / kicking / pushing','Biting','Scratching / pinching / hair
  ['ante','cons','settings'].forEach(k=>{if(same(db[k],OLD_LISTS[k]))db[k]=L[k]});
  db.listsV=3;persist();
 })();
+ensureClasses();
 let migNote=null;
 (function emojiMig(){
  const bad=db.students.filter(s=>!isEmoji(s.name));if(!bad.length)return;
@@ -186,6 +190,14 @@ const ui={tab:'log',histStudent:'',trendStudent:'',range:30,trendBeh:''};
 let form=null,sheet=null,pendingUndo=null,toastT;
 
 const stu=id=>db.students.find(s=>s.id===id);
+function ensureClasses(){
+ if(!Array.isArray(db.classes))db.classes=[];
+ if(!db.classes.length)db.classes.push({id:uid(),name:'My class'});
+ if(!db.classes.some(c=>c.id===db.curClass))db.curClass=db.classes[0].id;
+ let ch=false;db.students.forEach(s=>{if(!db.classes.some(c=>c.id===s.classId)){s.classId=db.classes[0].id;ch=true}});if(ch)persist()}
+const cStudents=()=>db.students.filter(s=>s.classId===db.curClass);
+const cName=id=>{const c=db.classes.find(x=>x.id===id);return c?c.name:''};
+const inClass=sid=>{const s=stu(sid);return !!s&&s.classId===db.curClass};
 const beh=id=>db.behaviors.find(b=>b.id===id);
 const sname=id=>(stu(id)||{name:'(removed)'}).name;
 const behNames=e=>e.beh.map(id=>(beh(id)||{name:'(removed)'}).name).join(', ');
@@ -228,16 +240,16 @@ function tally(entries,fn){const m={};entries.forEach(e=>{const ks=fn(e);(Array.
 /* ---------- views ---------- */
 function emptyStudents(){return `<h2>Welcome</h2><div class="empty"><p>Your class list is empty.</p><button class="btn" data-act="tab" data-t="setup">Add students</button><p class="sm">Students are shown as emojis, so no names are stored in the app.</p><button class="btn alt sm" data-act="demo">Try with demo data</button></div>`}
 function rLog(){
- if(!db.students.length)return emptyStudents();
+ if(!cStudents().length)return emptyStudents();
  const today=dkey(Date.now());
  const cnt=id=>db.abc.filter(e=>e.studentId===id&&dkey(e.ts)===today).length;
- const te=db.abc.filter(e=>dkey(e.ts)===today).sort((a,b)=>b.ts-a.ts);
+ const te=db.abc.filter(e=>dkey(e.ts)===today&&inClass(e.studentId)).sort((a,b)=>b.ts-a.ts);
  const stale=db.abc.length>0&&(!db.lastBackup||Date.now()-db.lastBackup>14*864e5);
- return (migNote?'<div class="banner" style="margin-top:14px">Names were replaced with emojis: '+esc(migNote)+'. Write this down now; the names are no longer stored.<br><button class="btn sm" style="margin-top:8px" data-act="dismissMig">Got it</button></div>':'')+(stale?'<div class="banner" style="margin-top:14px">💾 You haven’t backed up recently. <button class="btn sm" style="margin-top:8px" data-act="tab" data-t="setup">Go to Setup → Full backup</button></div>':'')+`<h2>Tap a student to record a behavior (ABC)</h2><div class="grid">${db.students.map(s=>`<button class="stu" data-act="abcNew" data-id="${s.id}" aria-label="Student ${esc(s.name)}"><b class="em">${esc(s.name)}</b><small>${cnt(s.id)} today</small></button>`).join('')}</div>
+ return (migNote?'<div class="banner" style="margin-top:14px">Names were replaced with emojis: '+esc(migNote)+'. Write this down now; the names are no longer stored.<br><button class="btn sm" style="margin-top:8px" data-act="dismissMig">Got it</button></div>':'')+(stale?'<div class="banner" style="margin-top:14px">💾 You haven’t backed up recently. <button class="btn sm" style="margin-top:8px" data-act="tab" data-t="setup">Go to Setup → Full backup</button></div>':'')+`<h2>Tap a student to record a behavior (ABC)</h2><div class="grid">${cStudents().map(s=>`<button class="stu" data-act="abcNew" data-id="${s.id}" aria-label="Student ${esc(s.name)}"><b class="em">${esc(s.name)}</b><small>${cnt(s.id)} today</small></button>`).join('')}</div>
  <h2>Today</h2>${te.length?te.map(e=>`<div class="card item" data-act="abcEdit" data-id="${e.id}"><div><b>${esc(sname(e.studentId))}</b> · ${esc(behNames(e))}<p class="sm">${esc(joinOther(e.ante.map(String),e.anteOther)||'No antecedent')} → ${esc(joinOther(e.consq,e.consqOther)||'No consequence')}</p></div><span class="t">${fmtTime(e.ts)}</span></div>`).join(''):'<p class="sm">Nothing logged yet today.</p>'}`}
 function rHistory(){
- const opts=db.students.map(s=>`<option value="${s.id}" ${ui.histStudent===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
- let rows=db.abc.map(e=>({k:'abc',ts:e.ts,e}));
+ const opts=cStudents().map(s=>`<option value="${s.id}" ${ui.histStudent===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+ let rows=db.abc.filter(e=>inClass(e.studentId)).map(e=>({k:'abc',ts:e.ts,e}));
  if(ui.histStudent)rows=rows.filter(r=>r.e.studentId===ui.histStudent);
   rows.sort((a,b)=>b.ts-a.ts);const total=rows.length;rows=rows.slice(0,200);
  let last='',h=`<h2>History</h2><div class="row noprint"><select data-ui="histStudent"><option value="">All students</option>${opts}</select></div>
@@ -251,14 +263,14 @@ function rHistory(){
  if(total>200)h+=`<p class="sm">Showing the 200 most recent of ${total}. Use the CSV export for everything.</p>`;
  return h}
 function rTrends(){
- if(!db.students.length)return emptyStudents();
- let sid=ui.trendStudent;if(!stu(sid))sid=ui.trendStudent=db.students[0].id;
+ if(!cStudents().length)return emptyStudents();
+ let sid=ui.trendStudent;if(!inClass(sid))sid=ui.trendStudent=cStudents()[0].id;
  const start=ui.range?startOfDay(Date.now()-(ui.range-1)*864e5):0;
  const all=db.abc.filter(e=>e.studentId===sid&&e.ts>=start);
  const abc=ui.trendBeh?all.filter(e=>e.beh.includes(ui.trendBeh)):all;
  const chip=(act,k,v,label,on)=>`<button class="chip ${on?'on':''}" data-act="${act}" data-v="${esc(v)}">${on?'✓ ':''}${esc(label)}</button>`;
- let h=`<div class="printonly"><h2>${esc(sname(sid))} — progress summary</h2><p>${ui.range?'Last '+ui.range+' days':'All data'} · printed ${new Date().toLocaleDateString()}</p></div>
- <h2 class="noprint">Trends</h2><div class="chips noprint">${db.students.map(s=>chip('trStu','',s.id,s.name,s.id===sid)).join('')}</div>
+ let h=`<div class="printonly"><h2>${esc(sname(sid))} — progress summary (${esc(cName(db.curClass))})</h2><p>${ui.range?'Last '+ui.range+' days':'All data'} · printed ${new Date().toLocaleDateString()}</p></div>
+ <h2 class="noprint">Trends</h2><div class="chips noprint">${cStudents().map(s=>chip('trStu','',s.id,s.name,s.id===sid)).join('')}</div>
  <div class="chips noprint" style="margin-top:10px">${[[7,'7 days'],[14,'14 days'],[30,'30 days'],[90,'90 days'],[0,'All']].map(r=>chip('trRange','',r[0],r[1],ui.range===r[0])).join('')}</div>
  <h2>ABC patterns</h2><div class="chips noprint" style="margin-bottom:12px">${chip('trBeh','','','All behaviors',!ui.trendBeh)}${db.behaviors.map(b=>chip('trBeh','',b.id,b.name,ui.trendBeh===b.id)).join('')}</div>`;
  if(!abc.length)h+='<div class="empty">No ABC entries for this selection.</div>';
@@ -279,11 +291,14 @@ function rTrends(){
  return h+`<p class="noprint">${IN_VIEWER?'':'<button class="btn alt" data-act="print">🖨 Print / save as PDF</button>'}</p>`}
 function listEd(k,title,hint){return `<div class="card"><h3>${title}</h3><p class="sm">${hint}</p><div class="chips" style="margin:8px 0">${db[k].map((v,i)=>`<span class="chip x">${esc(v)}<button data-act="listDel" data-k="${k}" data-i="${i}" aria-label="Remove ${esc(v)}">×</button></span>`).join('')}</div><div class="row"><input id="add_${k}" placeholder="Add…" data-enter="listAdd" data-k="${k}"><button class="btn sm" data-act="listAdd" data-k="${k}">Add</button></div></div>`}
 function rSetup(){
- const usedE=new Set(db.students.map(s=>s.name));
+ const usedE=new Set(cStudents().map(s=>s.name));
  let h=`<h2>Setup</h2>${storageOK?'':'<div class="banner">⚠ This browser isn’t saving data here (private mode or blocked storage), so entries will be lost when you close the page. Use Full backup often.</div>'}
  <div class="banner">🔒 Data is saved only on <b>this device and browser</b>. Students appear only as emojis, so keep your own key (which emoji is which child) on paper. Never email a Full backup.</div>
- <div class="card"><h3>Students</h3><p class="sm">Each student is an emoji. Keep your own key (which emoji is which child) on paper, not in this app.</p>
- <div class="chips" style="margin:10px 0">${db.students.map(s=>`<span class="chip x" style="font-size:26px">${esc(s.name)}<button data-act="delStu" data-id="${s.id}" aria-label="Remove student ${esc(s.name)}">×</button></span>`).join('')||'<span class="sm">No students yet.</span>'}</div>
+<div class="card"><h3>Classes</h3><p class="sm">Each class has its own students and its own data. Use a class or room name, not student names. Switch classes with the menu at the top.</p>
+ ${db.classes.map(c=>`<div class="row" style="margin:8px 0"><input value="${esc(c.name)}" data-edit="cls:${c.id}" aria-label="Class name"><span class="sm" style="white-space:nowrap">${db.students.filter(s=>s.classId===c.id).length} 👤</span>${db.classes.length>1?`<button class="btn danger sm" data-act="delClass" data-id="${c.id}">Remove</button>`:''}</div>`).join('')}
+ <div class="row"><input id="addCls" placeholder="New class (e.g. Room 308 PM)" data-enter="addClass"><button class="btn sm" data-act="addClass">Add</button></div></div>
+ <div class="card"><h3>Students in ${esc(cName(db.curClass))}</h3><p class="sm">Each student is an emoji. Keep your own key (which emoji is which child) on paper, not in this app.</p>
+ <div class="chips" style="margin:10px 0">${cStudents().map(s=>`<span class="chip x" style="font-size:26px">${esc(s.name)}<button data-act="delStu" data-id="${s.id}" aria-label="Remove student ${esc(s.name)}">×</button></span>`).join('')||'<span class="sm">No students yet.</span>'}</div>
  <p class="sm"><b>Tap an emoji to add a student:</b></p>
  <div class="emojis">${EMOJIS.filter(e=>!usedE.has(e)).map(e=>`<button class="emo" data-act="addEmoji" data-e="${e}" aria-label="Add ${e}">${e}</button>`).join('')}</div>
  <div class="row" style="margin-top:10px"><input id="addEmo" placeholder="Or paste a different emoji" data-enter="addEmojiCustom"><button class="btn sm" data-act="addEmojiCustom">Add</button></div></div>
@@ -302,7 +317,9 @@ function rSetup(){
  return h}
 function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===ui.tab));
- $('#date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ ensureClasses();
+ const cs=$('#classSel');cs.innerHTML=db.classes.map(c=>`<option value="${c.id}" ${c.id===db.curClass?'selected':''}>${esc(c.name)}</option>`).join('');
+ $('#date').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
  $('#main').innerHTML=({log:rLog,history:rHistory,trends:rTrends,setup:rSetup})[ui.tab]()}
 
 /* ---------- sheets ---------- */
@@ -344,6 +361,9 @@ const A={
   db.staff=e.staff;persist();const edit=!!form.editId;closeSheet();
   toast(edit?'Entry updated':'ABC saved',edit?null:()=>{db.abc=db.abc.filter(x=>x.id!==e.id);persist();render()})},
  delAbc:el=>{const id=el.dataset.id;askConfirm('Delete this ABC entry?',()=>{db.abc=db.abc.filter(x=>x.id!==id);persist();render()})},
+ addClass:()=>{const v=($('#addCls').value||'').trim();if(!v)return;const c={id:uid(),name:v};db.classes.push(c);db.curClass=c.id;ui.trendStudent='';ui.histStudent='';persist();render();toast('Class added. You are now in '+v)},
+ delClass:el=>{const c=db.classes.find(x=>x.id===el.dataset.id),n=db.students.filter(s=>s.classId===c.id).length;
+  askConfirm('Remove class “'+c.name+'” and its '+n+' student'+(n===1?'':'s')+' with ALL their entries?',()=>{const ids=db.students.filter(s=>s.classId===c.id).map(s=>s.id);db.students=db.students.filter(s=>s.classId!==c.id);db.abc=db.abc.filter(e=>!ids.includes(e.studentId));db.classes=db.classes.filter(x=>x.id!==c.id);ui.trendStudent='';ui.histStudent='';persist();render()},'Remove')},
  addEmoji:el=>addStudentEmoji(el.dataset.e),
  addEmojiCustom:()=>{const v=($('#addEmo').value||'').trim();if(!v)return;let g=v;try{g=new Intl.Segmenter().segment(v)[Symbol.iterator]().next().value.segment}catch(e){g=Array.from(v)[0]}
   if(!isEmoji(g)){toast('Please paste a single emoji');return}addStudentEmoji(g)},
@@ -357,16 +377,16 @@ const A={
  trRange:el=>{ui.range=+el.dataset.v;render()},
  trBeh:el=>{ui.trendBeh=el.dataset.v;render()},
  print:()=>window.print(),
- csvAbc:()=>{const r=[['Date','Time','Student','Setting','Antecedent','Behavior','Intensity','Duration (min)','Consequence','Function','Staff','Note']];
-  db.abc.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>r.push([dkey(e.ts),fmtTime(e.ts),sname(e.studentId),e.setting,joinOther(e.ante,e.anteOther),behNames(e),e.intensity?INTENS[e.intensity-1]:'',e.dur,joinOther(e.consq,e.consqOther),e.func,e.staff,e.note]));
+ csvAbc:()=>{const r=[['Date','Time','Class','Student','Setting','Antecedent','Behavior','Intensity','Duration (min)','Consequence','Function','Staff','Note']];
+  db.abc.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>r.push([dkey(e.ts),fmtTime(e.ts),cName((stu(e.studentId)||{}).classId),sname(e.studentId),e.setting,joinOther(e.ante,e.anteOther),behNames(e),e.intensity?INTENS[e.intensity-1]:'',e.dur,joinOther(e.consq,e.consqOther),e.func,e.staff,e.note]));
   dl('ABC-data-'+dkey(Date.now())+'.csv',csv(r),'text/csv')},
  saveApp:()=>dl('ABC-Behavior-Tracker.html',SRC,'text/html'),
  expTpl:()=>dl('ABC-tracker-lists.json',JSON.stringify({kind:'template',v:1,behaviors:db.behaviors,ante:db.ante,cons:db.cons,funcs:db.funcs,settings:db.settings},null,1),'application/json'),
  expAll:()=>dl('ABC-tracker-backup-'+dkey(Date.now())+'.json',JSON.stringify(Object.assign({kind:'backup'},db),null,1),'application/json'),
  impBtn:()=>$('#file').click(),
  demo:()=>{loadDemo()},
- clearDemo:()=>{const ids=db.students.filter(s=>s.demo).map(s=>s.id);if(!ids.length){toast('No demo data loaded');return}
-  db.students=db.students.filter(s=>!s.demo);db.abc=db.abc.filter(x=>!ids.includes(x.studentId));persist();render();toast('Demo data removed')},
+ clearDemo:()=>{const ids=cStudents().filter(s=>s.demo).map(s=>s.id);if(!ids.length){toast('No demo data loaded');return}
+  db.students=db.students.filter(s=>!ids.includes(s.id));db.abc=db.abc.filter(x=>!ids.includes(x.studentId));persist();render();toast('Demo data removed')},
  eraseAll:()=>askConfirm('Erase ALL students and data on this device? This cannot be undone.',()=>setTimeout(()=>askConfirm('Really erase everything? Make sure you have a Full backup first.',()=>{db=DEF();persist();render()},'Erase everything'),50),'Continue'),
  resetLists:()=>askConfirm('Replace the behaviors and option lists with the defaults? Past entries keep their data, but behaviors you added yourself will show as removed.',()=>{Object.assign(db,LISTS());persist();render();toast('Lists reset')},'Reset'),
  dlgOk:()=>{$('#dlgWrap').classList.remove('open');const f=dlgYes;dlgYes=null;if(f)f()},
@@ -374,7 +394,7 @@ const A={
 };
 let dlgYes=null;
 function askConfirm(msg,yes,label){dlgYes=yes;$('#dlgMsg').textContent=msg;$('#dlgOk').textContent=label||'Delete';$('#dlgWrap').classList.add('open')}
-function addStudentEmoji(e){if(db.students.some(s=>s.name===e)){toast('That emoji is already used');return}db.students.push({id:uid(),name:e});persist();render()}
+function addStudentEmoji(e){if(cStudents().some(s=>s.name===e)){toast('That emoji is already used in this class');return}db.students.push({id:uid(),name:e,classId:db.curClass});persist();render()}
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=c==null?'':String(c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
 let DLCAP=null;
 try{if(window.claude&&claude.use)claude.use('downloads').then(c=>{DLCAP=c;if(ui.tab==='setup')render()}).catch(()=>{})}catch(e){}
@@ -392,7 +412,8 @@ function setField(el,ev){
  if(d.ui!==undefined){ui[d.ui]=el.value;render()}}
 document.addEventListener('input',e=>setField(e.target,e));
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset;
- if(d.edit){const [k,id]=d.edit.split(':');if(k==='stu'){const s=stu(id);if(el.value.trim())s.name=el.value.trim()}
+ if(el.id==='classSel'){db.curClass=el.value;ui.trendStudent='';ui.histStudent='';persist();render();return}
+ if(d.edit){const [k,id]=d.edit.split(':');if(k==='cls'){const c=db.classes.find(x=>x.id===id);if(c&&el.value.trim())c.name=el.value.trim();persist();render();return}if(k==='stu'){const s=stu(id);if(el.value.trim())s.name=el.value.trim()}
   if(k==='bn'){const b=beh(id);if(el.value.trim())b.name=el.value.trim()}if(k==='bd')beh(id).def=el.value.trim();persist()}
  if(d.ui!==undefined||d.f==='setting')setField(el,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){e.preventDefault();A[e.target.dataset.enter](e.target)}if(e.key==='Escape'&&sheet)closeSheet()});
@@ -405,7 +426,7 @@ $('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.valu
 
 /* ---------- demo data ---------- */
 function loadDemo(){
- if(db.students.some(s=>s.demo)){toast('Demo data already loaded');return}
+ if(cStudents().some(s=>s.demo)){toast('Demo data already loaded in this class');return}
  let a=20260101;const rnd=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const pick=arr=>arr[Math.floor(rnd()*arr.length)];
  const specs=[
@@ -413,9 +434,9 @@ function loadDemo(){
   {n:'🐻',fn:'Attention',bs:['b1','b6']},
   {n:'🐸',fn:'Tangible / access',bs:['b1','b2','b4']},
   {n:'🐢',fn:'Sensory / automatic',bs:['b4','b5']}];
- const poolE=EMOJIS.filter(e=>!db.students.some(x=>x.name===e)).reverse();
+ const poolE=EMOJIS.filter(e=>!cStudents().some(x=>x.name===e)).reverse();
  specs.forEach(sp=>{
-  const s={id:uid(),name:poolE.shift()||'⭐',demo:true};db.students.push(s);
+  const s={id:uid(),name:poolE.shift()||'⭐',demo:true,classId:db.curClass};db.students.push(s);
   for(let d=29;d>=0;d--){const t0=new Date(Date.now()-d*864e5);if(t0.getDay()===0||t0.getDay()===6)continue;const prog=(29-d)/29;
    const n=Math.max(0,Math.round(rnd()*3*(1.1-prog*.6)));
    for(let k=0;k<n;k++){const t=new Date(t0);t.setHours(8+Math.floor(rnd()*7),Math.floor(rnd()*60),0,0);
